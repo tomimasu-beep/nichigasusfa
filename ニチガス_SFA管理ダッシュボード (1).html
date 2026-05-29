@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1280">
+<title>ニチガス SFA管理ダッシュボード — 営業支援システム</title>
+<style>
+:root{
+  --primary:#1a56a0;--primary-dk:#0f3a75;--primary-lt:#2d72c8;--primary-bg:#ebf3fc;
+  --accent:#e8410a;--green:#1a9e5c;--green-bg:#e8f7ef;--gold:#c8860a;--gold-bg:#fef9c3;
+  --purple:#7c3aed;--purple-bg:#ede9fe;--purple-lt:#ddd6fe;
+  --surface:#fff;--surface2:#f4f7fb;--border:#e2eaf5;--border2:#d0dff0;
+  --text:#1a2540;--sub:#6b7d9a;--muted:#a0aec0;
+  --sw:224px;--hh:56px;
+  --sh:0 2px 12px rgba(26,86,160,.10);--shc:0 4px 20px rgba(26,86,160,.13);
+  --r:12px;--rs:8px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif;
+  background:var(--surface2);color:var(--text);display:flex;min-height:100vh;font-size:13px;overflow-x:hidden;}
+
+/* ── Sidebar ── */
+.sidebar{width:var(--sw);background:linear-gradient(180deg,var(--primary-dk),var(--primary));
+  display:flex;flex-direction:column;flex-shrink:0;position:fixed;top:0;left:0;height:100vh;z-index:100;transition:.3s;}
+.sb-logo{padding:16px 14px 13px;border-bottom:1px solid rgba(255,255,255,.10);}
+.sb-logo-row{display:flex;align-items:center;gap:9px;}
+.sb-mark{width:34px;height:34px;background:#fff;border-radius:9px;display:flex;align-items:center;
+  justify-content:center;font-size:17px;font-weight:900;color:var(--primary-dk);font-family:monospace;flex-shrink:0;}
+.sb-text{color:#fff;font-size:13.5px;font-weight:800;line-height:1.2;}
+.sb-sub{color:rgba(255,255,255,.5);font-size:9px;margin-top:2px;}
+.sb-nav{flex:1;padding:8px 0;overflow-y:auto;}
+.sb-sec{color:rgba(255,255,255,.32);font-size:9px;font-weight:700;letter-spacing:.08em;padding:14px 14px 4px;text-transform:uppercase;}
+.nb{display:flex;align-items:center;gap:9px;padding:8px 14px;cursor:pointer;
+  color:rgba(255,255,255,.68);font-size:12px;font-weight:500;border-left:3px solid transparent;transition:.13s;user-select:none;}
+.nb:hover{background:rgba(255,255,255,.08);color:#fff;}
+.nb.active{background:rgba(255,255,255,.14);color:#fff;border-left-color:#fff;font-weight:700;}
+.nb-icon{font-size:15px;width:20px;text-align:center;flex-shrink:0;}
+.nb-badge{margin-left:auto;background:var(--accent);color:#fff;font-size:9px;font-weight:700;
+  border-radius:10px;padding:1px 6px;min-width:18px;text-align:center;}
+.sb-foot{padding:12px 14px;border-top:1px solid rgba(255,255,255,.10);}
+.sb-user{display:flex;align-items:center;gap:8px;}
+.sb-av{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.35);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex-shrink:0;}
+.sb-uname{color:#fff;font-size:11px;font-weight:600;}
+.sb-urole{color:rgba(255,255,255,.48);font-size:9px;margin-top:1px;}
+
+/* ── Main ── */
+.main{margin-left:var(--sw);flex:1;display:flex;flex-direction:column;min-height:100vh;}
+.top-hdr{height:var(--hh);background:#fff;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 22px;gap:14px;position:sticky;top:0;z-index:50;box-shadow:var(--sh);}
+.hdr-title{font-size:15px;font-weight:800;flex:1;}
+.sync-badge{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--green);font-weight:600;}
+.sync-dot{width:7px;height:7px;background:var(--green);border-radius:50%;animation:blink 1.5s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.28}}
+.hdr-pill{display:flex;align-items:center;gap:5px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:20px;padding:5px 11px;font-size:10.5px;color:var(--sub);cursor:pointer;}
+.hdr-pill:hover{border-color:var(--primary);color:var(--primary);}
+.notif{width:34px;height:34px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;font-size:15px;}
+.notif-dot{position:absolute;top:6px;right:6px;width:7px;height:7px;background:var(--accent);border-radius:50%;border:2px solid #fff;}
+
+/* ── Content ── */
+.content{flex:1;padding:18px 22px;display:flex;flex-direction:column;gap:14px;}
+
+/* ── KPI ── */
+.kpi-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:11px;}
+.kpi{background:#fff;border-radius:var(--r);padding:13px 15px;border:1px solid var(--border);
+  box-shadow:var(--sh);position:relative;overflow:hidden;cursor:default;}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--primary);}
+.kpi.hot::after{background:var(--accent);}
+.kpi.gold::after{background:var(--gold);}
+.kpi.green::after{background:var(--green);}
+.kpi.purple::after{background:var(--purple);}
+.kpi-lbl{font-size:10px;color:var(--sub);font-weight:500;margin-bottom:5px;}
+.kpi-val{font-size:27px;font-weight:900;color:var(--text);font-family:monospace;line-height:1;}
+.kpi-unit{font-size:12px;font-weight:500;color:var(--sub);margin-left:2px;}
+.kpi-delta{font-size:10px;margin-top:5px;color:var(--muted);}
+.kpi-delta.up{color:var(--accent);}
+.kpi-delta.dn{color:var(--green);}
+
+/* ── Flow Diagram ── */
+.flow-sec{background:#fff;border-radius:var(--r);padding:14px 18px;border:1px solid var(--border);box-shadow:var(--sh);}
+.flow-ttl{font-size:11.5px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+.flow-row{display:flex;align-items:center;gap:0;}
+.fn{flex:1;background:var(--surface2);border-radius:9px;padding:9px 10px;border:1.5px solid var(--border);text-align:center;}
+.fn.hi{background:var(--primary-bg);border-color:var(--primary);}
+.fn.ai{background:linear-gradient(135deg,var(--purple-bg),var(--purple-lt));border-color:var(--purple);}
+.fn-icon{font-size:20px;margin-bottom:3px;}
+.fn-title{font-size:10px;font-weight:800;color:var(--text);}
+.fn.hi .fn-title{color:var(--primary);}
+.fn.ai .fn-title{color:var(--purple);}
+.fn-sub{font-size:8.5px;color:var(--sub);line-height:1.5;margin-top:2px;}
+.fn-tag{display:inline-block;background:#fff;border:1px solid var(--border);border-radius:8px;
+  padding:1px 6px;font-size:8px;color:var(--sub);margin-top:4px;}
+.fa{width:28px;text-align:center;font-size:15px;color:var(--primary);flex-shrink:0;font-weight:700;}
+
+/* ── Main Grid ── */
+.mg{display:grid;grid-template-columns:1fr 370px;gap:14px;align-items:start;}
+
+/* ── List Card ── */
+.list-card{background:#fff;border-radius:var(--r);border:1px solid var(--border);box-shadow:var(--sh);overflow:hidden;}
+.list-hdr{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+.list-hdr-title{font-size:12.5px;font-weight:800;flex:1;}
+.tabs{display:flex;gap:0;background:var(--surface2);border-radius:20px;padding:2px;}
+.tab{padding:4px 11px;border-radius:16px;font-size:10px;font-weight:600;color:var(--sub);cursor:pointer;transition:.13s;user-select:none;}
+.tab.active{background:#fff;color:var(--primary);box-shadow:0 1px 4px rgba(26,86,160,.15);}
+.search{display:flex;align-items:center;gap:5px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:7px;padding:5px 9px;}
+.search input{border:none;background:none;outline:none;font-size:11px;color:var(--text);width:120px;font-family:inherit;}
+.ct{width:100%;border-collapse:collapse;}
+.ct th{background:var(--surface2);padding:8px 11px;font-size:9px;font-weight:700;color:var(--muted);
+  text-align:left;letter-spacing:.05em;border-bottom:1px solid var(--border);white-space:nowrap;}
+.ct td{padding:9px 11px;border-bottom:1px solid var(--border);font-size:11px;vertical-align:middle;}
+.ct tr.crow{cursor:pointer;transition:background .12s;}
+.ct tr.crow:hover td{background:var(--primary-bg);}
+.ct tr.crow.sel td{background:var(--primary-bg);}
+.ct tr.crow.sel td:first-child{border-left:3px solid var(--primary);padding-left:8px;}
+/* HOT pulse */
+@keyframes hotpulse{0%,100%{box-shadow:inset 3px 0 0 var(--accent)}50%{box-shadow:inset 3px 0 0 rgba(232,65,10,.25)}}
+.ct tr.crow.hot-row:not(.sel) td:first-child{animation:hotpulse 2s ease-in-out infinite;border-left:3px solid var(--accent);}
+.ct tr.crow.hot-row:not(.sel):hover td{background:#fff5f5;}
+/* Signal tags */
+.sig{display:inline-flex;align-items:center;gap:3px;border-radius:20px;padding:3px 8px;font-size:9px;font-weight:700;white-space:nowrap;}
+.sig-hot{background:#fef2f2;color:#dc2626;}
+.sig-warm{background:var(--gold-bg);color:#854d0e;}
+.sig-cold{background:#f0f9ff;color:#0369a1;}
+.sig-apo{background:var(--green-bg);color:#166534;}
+.sig-done{background:var(--surface2);color:var(--sub);}
+/* Score bar */
+.sb-wrap{display:flex;align-items:center;gap:5px;}
+.sb-track{height:5px;background:var(--border);border-radius:3px;flex:1;overflow:hidden;}
+.sb-fill{height:100%;border-radius:3px;width:0;transition:width .8s cubic-bezier(.4,0,.2,1);}
+.sb-fill.hot{background:linear-gradient(90deg,#dc2626,var(--accent));}
+.sb-fill.warm{background:linear-gradient(90deg,var(--gold),#f5b922);}
+.sb-fill.cold{background:linear-gradient(90deg,var(--primary),var(--primary-lt));}
+.sb-fill.apo{background:linear-gradient(90deg,var(--green),#22c55e);}
+.sb-fill.done{background:var(--border2);}
+.sb-num{font-size:10px;font-weight:700;min-width:22px;text-align:right;}
+/* Rank badge */
+.rb{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:9px;font-weight:900;font-family:monospace;}
+.rb-b{background:#dbeafe;color:#1d4ed8;}
+.rb-s{background:#e4e4e7;color:#52525b;}
+.rb-g{background:var(--gold-bg);color:#854d0e;}
+.rb-p{background:linear-gradient(135deg,var(--purple-bg),var(--purple-lt));color:#5b21b6;}
+/* Action dots */
+.adot{width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0;}
+.adot-r{background:var(--accent);}
+.adot-y{background:var(--gold);}
+.adot-g{background:var(--green);}
+.adot-gr{background:var(--muted);}
+.next-action{display:flex;align-items:center;gap:4px;font-size:10px;}
+.list-foot{padding:9px 14px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--sub);}
+.pgn{display:flex;gap:3px;}
+.pgbtn{width:25px;height:25px;border-radius:6px;border:1px solid var(--border);background:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer;color:var(--sub);}
+.pgbtn.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.empty-row td{text-align:center;padding:24px;color:var(--muted);font-size:12px;}
+
+/* ── Detail Panel ── */
+.dp{display:flex;flex-direction:column;gap:10px;}
+.dc{background:#fff;border-radius:var(--r);border:1px solid var(--border);box-shadow:var(--sh);overflow:hidden;}
+.dc-hdr{padding:13px 15px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+.dc-ttl{font-size:12px;font-weight:800;}
+.dp-hdr{background:linear-gradient(135deg,var(--primary-dk),var(--primary));padding:13px 15px;display:flex;align-items:center;gap:11px;}
+.dp-av{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.4);
+  display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#fff;font-family:monospace;flex-shrink:0;}
+.dp-name{color:#fff;font-size:15px;font-weight:800;}
+.dp-meta{color:rgba(255,255,255,.65);font-size:10px;margin-top:3px;}
+.dp-body{padding:12px 15px;}
+.dr{display:flex;align-items:flex-start;gap:7px;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px;}
+.dr:last-child{border-bottom:none;}
+.dl{color:var(--sub);width:70px;flex-shrink:0;padding-top:1px;}
+.dv{color:var(--text);font-weight:500;flex:1;}
+.dv.warn{color:var(--accent);font-weight:700;}
+/* Timeline */
+.tl-ttl{font-size:11px;font-weight:800;padding:10px 15px 3px;border-top:1px solid var(--border);}
+.tl{padding:7px 15px 12px;display:flex;flex-direction:column;gap:0;}
+.tl-item{display:flex;gap:9px;position:relative;}
+.tl-item::before{content:'';position:absolute;left:10px;top:21px;bottom:-6px;width:1px;background:var(--border);}
+.tl-item:last-child::before{display:none;}
+.tl-dot{width:21px;height:21px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;margin-top:1px;}
+.tl-dot.app{background:var(--primary-bg);border:1.5px solid var(--primary);}
+.tl-dot.act{background:var(--green-bg);border:1.5px solid var(--green);}
+.tl-con{flex:1;padding-bottom:9px;}
+.tl-action{font-size:10.5px;font-weight:600;color:var(--text);}
+.tl-time{font-size:9px;color:var(--muted);margin-top:1px;}
+.tl-sc{display:inline-flex;align-items:center;gap:3px;font-size:9px;font-weight:700;
+  color:var(--accent);background:#fef2f2;border-radius:8px;padding:1px 6px;margin-top:3px;}
+/* AI proposal card */
+.apc{background:#fff;border-radius:var(--r);border:1.5px solid var(--purple);box-shadow:var(--sh);overflow:hidden;}
+.ap-hdr{background:linear-gradient(135deg,var(--purple-bg),var(--purple-lt));padding:11px 15px;display:flex;align-items:center;gap:7px;}
+.ap-hdr-icon{font-size:17px;}
+.ap-hdr-title{font-size:11.5px;font-weight:800;color:var(--purple);}
+.ap-hdr-sub{font-size:9px;color:var(--purple);opacity:.65;margin-top:1px;}
+.ap-body{padding:12px 15px;}
+.ap-reason{background:var(--surface2);border-radius:7px;padding:9px 11px;margin-bottom:10px;border-left:3px solid var(--purple);}
+.ap-reason-lbl{font-size:9px;font-weight:700;color:var(--purple);margin-bottom:3px;letter-spacing:.04em;}
+.ap-reason-text{font-size:10.5px;color:var(--text);line-height:1.65;}
+.ap-items{display:flex;flex-direction:column;gap:5px;}
+.ap-item{display:flex;align-items:center;gap:8px;background:var(--surface2);border-radius:7px;padding:7px 9px;
+  cursor:pointer;transition:.13s;border:1px solid transparent;}
+.ap-item:hover{border-color:var(--purple);background:var(--purple-bg);}
+.ap-rank{width:19px;height:19px;border-radius:50%;background:var(--purple);color:#fff;font-size:9px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.ap-text{flex:1;}
+.ap-title{font-size:10.5px;font-weight:600;color:var(--text);}
+.ap-sub{font-size:9px;color:var(--sub);margin-top:1px;}
+.ap-arr{color:var(--muted);font-size:12px;}
+.ap-btns{display:flex;gap:5px;margin-top:11px;}
+.btn{flex:1;padding:8px;border-radius:7px;border:none;font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit;transition:.13s;}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-primary:hover{background:var(--primary-dk);}
+.btn-outline{background:#fff;color:var(--primary);border:1.5px solid var(--primary);}
+.btn-outline:hover{background:var(--primary-bg);}
+.btn-purple{background:var(--purple);color:#fff;}
+.btn-purple:hover{background:#6d28d9;}
+/* Action history */
+.ah-hdr{padding:10px 15px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.ah-ttl{font-size:11.5px;font-weight:800;}
+.ah-list{padding:9px 15px 5px;display:flex;flex-direction:column;gap:5px;min-height:40px;}
+.ah-item{display:flex;align-items:flex-start;gap:7px;background:var(--surface2);border-radius:7px;padding:7px 9px;}
+.ah-dot{width:7px;height:7px;border-radius:50%;margin-top:3px;flex-shrink:0;}
+.ah-text{font-size:10.5px;color:var(--text);}
+.ah-date{font-size:9px;color:var(--muted);margin-top:1px;}
+.ah-empty{font-size:10px;color:var(--muted);text-align:center;padding:8px 0 4px;}
+.add-btn{margin:0 15px 12px;padding:8px;border-radius:7px;border:1.5px dashed var(--border);background:#fff;
+  font-size:10.5px;font-weight:600;color:var(--sub);cursor:pointer;font-family:inherit;width:calc(100% - 30px);
+  display:flex;align-items:center;justify-content:center;gap:4px;transition:.13s;}
+.add-btn:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-bg);}
+/* ── Modals ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(15,25,50,.45);z-index:200;
+  align-items:center;justify-content:center;backdrop-filter:blur(3px);}
+.overlay.open{display:flex;animation:fadeIn .18s ease;}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(15,25,50,.25);overflow:hidden;
+  animation:slideUp .22s cubic-bezier(.34,1.56,.64,1);}
+@keyframes slideUp{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-hdr{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+.modal-ttl{font-size:14px;font-weight:800;flex:1;}
+.modal-close{width:28px;height:28px;border-radius:50%;border:none;background:var(--surface2);cursor:pointer;
+  font-size:14px;display:flex;align-items:center;justify-content:center;transition:.13s;}
+.modal-close:hover{background:var(--border);}
+.modal-body{padding:18px;}
+.modal-foot{padding:13px 18px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;}
+/* 架電ログ modal */
+.kdm{width:440px;}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.result-opt{padding:10px;border-radius:9px;border:1.5px solid var(--border);cursor:pointer;
+  text-align:center;font-size:12px;font-weight:600;transition:.13s;user-select:none;}
+.result-opt:hover{border-color:var(--primary);background:var(--primary-bg);}
+.result-opt.sel{border-color:var(--primary);background:var(--primary-bg);color:var(--primary);}
+.result-opt.sel.apo{border-color:var(--green);background:var(--green-bg);color:var(--green);}
+.result-opt.sel.deny{border-color:var(--accent);background:#fef2f2;color:var(--accent);}
+.form-lbl{font-size:11px;font-weight:700;color:var(--sub);margin-bottom:4px;margin-top:10px;}
+.form-inp{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;
+  font-family:inherit;outline:none;color:var(--text);transition:.13s;resize:none;}
+.form-inp:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-bg);}
+.form-row{display:flex;gap:8px;}
+.time-display{font-size:11px;color:var(--sub);background:var(--surface2);border-radius:8px;padding:8px 10px;
+  border:1.5px solid var(--border);flex:1;}
+/* LINE modal */
+.line-modal{width:520px;}
+.line-body-split{display:flex;gap:18px;align-items:flex-start;}
+.phone-mock{flex-shrink:0;width:195px;background:#1a1a2e;border-radius:28px;padding:14px 10px;
+  box-shadow:0 12px 40px rgba(0,0,0,.35);}
+.phone-notch{width:60px;height:6px;background:#333;border-radius:10px;margin:0 auto 12px;}
+.phone-screen{background:#f0f0f0;border-radius:16px;overflow:hidden;}
+.line-topbar{background:#00b900;padding:8px 10px;display:flex;align-items:center;gap:6px;}
+.line-avt{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.3);
+  display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;font-weight:700;}
+.line-uname{color:#fff;font-size:10px;font-weight:700;}
+.line-chat{padding:10px 8px;display:flex;flex-direction:column;gap:6px;background:#dce5d0;min-height:180px;}
+.line-msg-wrap{display:flex;gap:5px;align-items:flex-end;}
+.line-sender-av{width:22px;height:22px;border-radius:50%;background:#00b900;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff;font-weight:700;}
+.line-bubble{background:#fff;border-radius:0 12px 12px 12px;padding:7px 9px;font-size:8.5px;
+  color:var(--text);line-height:1.55;max-width:130px;box-shadow:0 1px 3px rgba(0,0,0,.10);white-space:pre-wrap;}
+.line-time-mini{font-size:7px;color:rgba(0,0,0,.4);margin-bottom:2px;}
+.line-send-btn{width:100%;background:#00b900;color:#fff;border:none;padding:8px;font-size:11px;font-weight:700;
+  font-family:inherit;cursor:pointer;border-radius:0 0 7px 7px;margin-top:4px;}
+.line-send-btn:hover{background:#00a000;}
+.line-edit-side{flex:1;display:flex;flex-direction:column;gap:10px;}
+.line-msg-edit{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:9px 11px;
+  font-size:11px;font-family:inherit;outline:none;color:var(--text);resize:vertical;min-height:160px;
+  transition:.13s;line-height:1.65;}
+.line-msg-edit:focus{border-color:#00b900;box-shadow:0 0 0 3px rgba(0,185,0,.1);}
+.char-count{font-size:10px;color:var(--muted);text-align:right;}
+.line-tips{background:var(--surface2);border-radius:8px;padding:9px 11px;}
+.line-tips-ttl{font-size:10px;font-weight:700;color:var(--sub);margin-bottom:4px;}
+.line-tips li{font-size:9.5px;color:var(--sub);margin-left:14px;line-height:1.6;}
+/* アポ modal */
+.apom{width:420px;}
+.type-grid{display:flex;gap:7px;margin-bottom:12px;}
+.type-opt{flex:1;padding:9px 6px;border-radius:9px;border:1.5px solid var(--border);cursor:pointer;
+  text-align:center;font-size:11px;font-weight:600;transition:.13s;user-select:none;}
+.type-opt:hover{border-color:var(--primary);background:var(--primary-bg);}
+.type-opt.sel{border-color:var(--primary);background:var(--primary-bg);color:var(--primary);}
+/* 提案詳細 modal */
+.prop-modal{width:480px;}
+.prop-detail{background:var(--surface2);border-radius:9px;padding:12px;font-size:11px;line-height:1.7;color:var(--text);}
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:#fff;border-radius:10px;
+  padding:11px 18px;font-size:12px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25);
+  z-index:999;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;}
+.toast.show{opacity:1;transform:translateY(0);}
+.toast.success{background:var(--green);}
+.toast.warn{background:var(--gold);}
+/* Nav pages */
+.page{display:none;}
+.page.active{display:block;}
+.page-placeholder{background:#fff;border-radius:var(--r);border:1px solid var(--border);
+  padding:40px;text-align:center;color:var(--muted);font-size:14px;box-shadow:var(--sh);}
+.page-placeholder h3{font-size:18px;font-weight:800;color:var(--text);margin-bottom:8px;}
+</style>
+</head>
+<body>
+
+<!-- ══ Sidebar ══ -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-row">
+      <div class="sb-mark">N</div>
+      <div><div class="sb-text">ニチガス SFA</div><div class="sb-sub">営業支援システム</div></div>
+    </div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-sec">メイン</div>
+    <div class="nb active" data-page="dashboard" onclick="setNav(this)"><div class="nb-icon">📊</div>ダッシュボード</div>
+    <div class="nb" data-page="customers" onclick="setNav(this)"><div class="nb-icon">👥</div>顧客リスト<div class="nb-badge" id="hotBadge">3</div></div>
+    <div class="nb" data-page="actions" onclick="setNav(this)"><div class="nb-icon">📋</div>アクション管理</div>
+    <div class="nb" data-page="schedule" onclick="setNav(this)"><div class="nb-icon">📅</div>訪問スケジュール</div>
+    <div class="sb-sec">配信・分析</div>
+    <div class="nb" data-page="line" onclick="setNav(this)"><div class="nb-icon">📨</div>LINE配信設定</div>
+    <div class="nb" data-page="ai" onclick="setNav(this)"><div class="nb-icon">🤖</div>AI分析レポート</div>
+    <div class="nb" data-page="kpi" onclick="setNav(this)"><div class="nb-icon">📈</div>KPIレポート</div>
+    <div class="sb-sec">設定</div>
+    <div class="nb" data-page="settings" onclick="setNav(this)"><div class="nb-icon">⚙️</div>システム設定</div>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-user">
+      <div class="sb-av">田</div>
+      <div><div class="sb-uname">田中 一郎</div><div class="sb-urole">営業担当｜関東エリア</div></div>
+    </div>
+  </div>
+</aside>
+
+<!-- ══ Main ══ -->
+<div class="main">
+  <header class="top-hdr">
+    <div class="hdr-title" id="pageTitle">ダッシュボード — 要フォロー顧客 AIシグナル一覧</div>
+    <div class="sync-badge"><div class="sync-dot"></div>LINEデータ同期中</div>
+    <div class="hdr-pill">📅 2026年5月14日（木）</div>
+    <div class="hdr-pill">🏢 関東エリア</div>
+    <div class="notif">🔔<div class="notif-dot"></div></div>
+  </header>
+
+  <div class="content">
+
+    <!-- ダッシュボードページ -->
+    <div class="page active" id="page-dashboard">
+
+      <!-- KPI Strip -->
+      <div class="kpi-strip" style="margin-bottom:14px;">
+        <div class="kpi hot"><div class="kpi-lbl">🔥 要フォロー（HOT）</div>
+          <div><span class="kpi-val" data-target="3" id="kpi0">0</span><span class="kpi-unit">件</span></div>
+          <div class="kpi-delta up">▲ 1件 前週比</div></div>
+        <div class="kpi gold"><div class="kpi-lbl">📅 今週のアポ数</div>
+          <div><span class="kpi-val" data-target="5" id="kpi1">0</span><span class="kpi-unit">件</span></div>
+          <div class="kpi-delta up">▲ 1件 前週比</div></div>
+        <div class="kpi purple"><div class="kpi-lbl">💡 AI提案送付済み</div>
+          <div><span class="kpi-val" data-target="12" id="kpi2">0</span><span class="kpi-unit">件</span></div>
+          <div class="kpi-delta dn">今月累計</div></div>
+        <div class="kpi green"><div class="kpi-lbl">✅ 今月 成約</div>
+          <div><span class="kpi-val" data-target="3" id="kpi3">0</span><span class="kpi-unit">件</span></div>
+          <div class="kpi-delta dn">▼ 1件 前月比</div></div>
+        <div class="kpi"><div class="kpi-lbl">💰 今月 売上見込み</div>
+          <div><span class="kpi-val" data-target="89" id="kpi4">0</span><span class="kpi-unit">万円</span></div>
+          <div class="kpi-delta up">▲ 12万 前月比</div></div>
+      </div>
+
+      <!-- Flow Diagram -->
+      <div class="flow-sec" style="margin-bottom:14px;">
+        <div class="flow-ttl">📡 データフロー — LINEミニアプリ行動データ → AI分析 → 営業提案</div>
+        <div class="flow-row">
+          <div class="fn hi"><div class="fn-icon">📱</div><div class="fn-title">LINEミニアプリ</div>
+            <div class="fn-sub">ページ閲覧・ボタンタップ<br>アンケート回答・滞在時間</div><div><div class="fn-tag">myニチガス</div></div></div>
+          <div class="fa">→</div>
+          <div class="fn"><div class="fn-icon">🗄️</div><div class="fn-title">行動データ収集</div>
+            <div class="fn-sub">閲覧画面・回数・時刻<br>ポイント交換履歴など</div><div><div class="fn-tag">リアルタイム</div></div></div>
+          <div class="fa">→</div>
+          <div class="fn ai"><div class="fn-icon">🤖</div><div class="fn-title">AIスコアリング</div>
+            <div class="fn-sub">購買意欲スコア算出<br>最適提案タイミング判定</div><div><div class="fn-tag">機械学習モデル</div></div></div>
+          <div class="fa">→</div>
+          <div class="fn"><div class="fn-icon">👔</div><div class="fn-title">SFA反映</div>
+            <div class="fn-sub">営業担当へアラート<br>顧客スコア・シグナル表示</div><div><div class="fn-tag">このシステム</div></div></div>
+          <div class="fa">→</div>
+          <div class="fn hi"><div class="fn-icon">📞</div><div class="fn-title">営業アクション</div>
+            <div class="fn-sub">架電・訪問・LINE配信<br>最適なタイミングで提案</div><div><div class="fn-tag">成約へ</div></div></div>
+        </div>
+      </div>
+
+      <!-- List + Detail -->
+      <div class="mg">
+        <!-- Customer List -->
+        <div class="list-card">
+          <div class="list-hdr">
+            <div class="list-hdr-title">顧客リスト（AIシグナル順）</div>
+            <div class="tabs" id="filterTabs">
+              <div class="tab active" onclick="filterTab(this,'all')">全て</div>
+              <div class="tab" onclick="filterTab(this,'hot')">🔥 HOT</div>
+              <div class="tab" onclick="filterTab(this,'warm')">🌡️ WARM</div>
+              <div class="tab" onclick="filterTab(this,'cold')">❄️ COLD</div>
+            </div>
+            <div class="search">
+              <span style="font-size:12px;">🔍</span>
+              <input type="text" placeholder="名前・住所で検索..." oninput="filterSearch(this.value)" id="searchInput">
+            </div>
+          </div>
+          <table class="ct">
+            <thead>
+              <tr>
+                <th>顧客名</th><th>ランク</th><th>AIシグナル</th>
+                <th style="min-width:108px;">行動スコア</th>
+                <th>直近の行動</th><th>次のアクション</th><th>担当</th>
+              </tr>
+            </thead>
+            <tbody id="customerBody"></tbody>
+          </table>
+          <div class="list-foot">
+            <div id="listCount">8件表示中 / 全142件</div>
+            <div class="pgn">
+              <div class="pgbtn active">1</div>
+              <div class="pgbtn">2</div><div class="pgbtn">3</div>
+              <div class="pgbtn">…</div><div class="pgbtn">18</div>
+            </div>
+          </div>
+        </div>
+        <!-- Detail Panel -->
+        <div class="dp" id="detailPanel"></div>
+      </div>
+    </div><!-- /dashboard -->
+
+    <!-- Other pages (placeholders) -->
+    <div class="page" id="page-customers">
+      <div class="page-placeholder"><div style="font-size:36px;margin-bottom:12px;">👥</div><h3>顧客リスト（全件）</h3><p>全担当顧客142件の一覧・検索・フィルタ画面です。</p></div>
+    </div>
+    <div class="page" id="page-actions">
+      <div class="page-placeholder"><div style="font-size:36px;margin-bottom:12px;">📋</div><h3>アクション管理</h3><p>登録済みアクションの一覧・ステータス管理画面です。</p></div>
+    </div>
+    <div class="page" id="page-schedule">
+      <div class="page-placeholder"><div style="font-size:36px;margin-bottom:12px;">📅</div><h3>訪問スケジュール</h3><p>アポイント・訪問予定のカレンダービューです。</p></div>
+    </div>
+    <div class="page" id="page-line">
+      <div class="page-placeholder"><div style="font-size:36px;margin-bottom:12px;">📨</div><h3>LINE配信設定</h3><p>セグメント別LINE一斉配信の設定・スケジュール画面です。</p></div>
+    </div>
+    <div class="page" id="page-ai">
+      <div class="page-placeholder"><div style="font-size:36px;margin-bottom:12px;">🤖</div><h3>AI分析レポート</h3><p>顧客行動パターン・スコア推移の分析レポートです。</p></div>
+    </div>
+    <div class="page" id="page-kpi">
+      <div class="page-placeholder"><div style="font-size:36px;margin-bottom:12px;">📈</div><h3>KPIレポート</h3><p>月次成約率・架電数・アポ獲得率のレポートです。</p></div>
+    </div>
+    <div class="page" id="page-settings">
+      <div class="page-placeholder"><div style="font-size:36px;margin-bottom:12px;">⚙️</div><h3>システム設定</h3><p>担当者・エリア・通知設定の管理画面です。</p></div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ══ Modal: 架電ログ ══ -->
+<div class="overlay" id="kdenOverlay">
+  <div class="modal kdm">
+    <div class="modal-hdr">
+      <span style="font-size:18px;">📞</span>
+      <div class="modal-ttl">架電ログ登録</div>
+      <button class="modal-close" onclick="closeModal('kdenOverlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-lbl">通話結果</div>
+      <div class="result-grid">
+        <div class="result-opt apo" onclick="selectResult(this,'apo')" data-result="apo">📅 アポ取得</div>
+        <div class="result-opt" onclick="selectResult(this,'absent')" data-result="absent">📵 不在</div>
+        <div class="result-opt" onclick="selectResult(this,'callback')" data-result="callback">🔄 折り返し依頼</div>
+        <div class="result-opt deny" onclick="selectResult(this,'deny')" data-result="deny">🚫 お断り</div>
+      </div>
+      <div class="form-row">
+        <div style="flex:1;">
+          <div class="form-lbl">通話時刻</div>
+          <div class="time-display" id="kdenTime">—</div>
+        </div>
+        <div style="flex:1;">
+          <div class="form-lbl">通話時間（目安）</div>
+          <select class="form-inp" id="kdenDuration">
+            <option>約2分</option><option>約5分</option><option>約10分</option><option>約15分以上</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-lbl">メモ・内容</div>
+      <textarea class="form-inp" id="kdenMemo" rows="3" placeholder="通話内容・顧客の反応などを入力..."></textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal('kdenOverlay')" style="flex:0 0 auto;padding:8px 18px;">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveKden()" style="flex:0 0 auto;padding:8px 22px;">💾 保存してステータス更新</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Modal: LINE配信プレビュー ══ -->
+<div class="overlay" id="lineOverlay">
+  <div class="modal line-modal">
+    <div class="modal-hdr">
+      <span style="font-size:18px;">💬</span>
+      <div class="modal-ttl">LINE配信プレビュー</div>
+      <button class="modal-close" onclick="closeModal('lineOverlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="line-body-split">
+        <!-- Phone mockup -->
+        <div class="phone-mock">
+          <div class="phone-notch"></div>
+          <div class="phone-screen">
+            <div class="line-topbar">
+              <div class="line-avt">N</div>
+              <div class="line-uname">ニチガス公式</div>
+            </div>
+            <div class="line-chat" id="lineChat">
+              <div class="line-msg-wrap">
+                <div class="line-sender-av">N</div>
+                <div>
+                  <div class="line-time-mini">ニチガス公式</div>
+                  <div class="line-bubble" id="lineBubble"></div>
+                </div>
+              </div>
+            </div>
+            <button class="line-send-btn" onclick="sendLine()">✉ 送信する</button>
+          </div>
+        </div>
+        <!-- Edit side -->
+        <div class="line-edit-side">
+          <div class="form-lbl" style="margin-top:0;">配信メッセージ（編集可）</div>
+          <textarea class="line-msg-edit" id="lineEdit" oninput="syncLineBubble()"></textarea>
+          <div class="char-count"><span id="lineCharCount">0</span> 文字</div>
+          <div class="line-tips">
+            <div class="line-tips-ttl">💡 配信のポイント</div>
+            <ul>
+              <li>お名前を入れるとクリック率が約1.8倍</li>
+              <li>CTAボタンを1つに絞ると効果的</li>
+              <li>送信最適時間帯：12時台・19〜21時台</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal('lineOverlay')" style="flex:0 0 auto;padding:8px 18px;">キャンセル</button>
+      <button class="btn" style="background:#00b900;color:#fff;flex:0 0 auto;padding:8px 22px;font-weight:700;" onclick="sendLine()">📤 LINE配信を実行</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Modal: アポ登録 ══ -->
+<div class="overlay" id="apoOverlay">
+  <div class="modal apom">
+    <div class="modal-hdr">
+      <span style="font-size:18px;">📅</span>
+      <div class="modal-ttl">アポイント登録</div>
+      <button class="modal-close" onclick="closeModal('apoOverlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-lbl" style="margin-top:0;">アポ種別</div>
+      <div class="type-grid" id="apoTypeGrid">
+        <div class="type-opt sel" onclick="selectApoType(this)">🏠 訪問</div>
+        <div class="type-opt" onclick="selectApoType(this)">💻 オンライン</div>
+        <div class="type-opt" onclick="selectApoType(this)">📞 電話</div>
+      </div>
+      <div class="form-row">
+        <div style="flex:1;"><div class="form-lbl">日付</div><input type="date" class="form-inp" id="apoDate"></div>
+        <div style="flex:1;"><div class="form-lbl">時刻</div>
+          <select class="form-inp" id="apoTime">
+            <option>09:00</option><option>10:00</option><option>11:00</option><option>13:00</option>
+            <option>14:00</option><option>15:00</option><option>16:00</option><option>17:00</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-lbl">確認事項・持ち物</div>
+      <textarea class="form-inp" id="apoMemo" rows="3" placeholder="提案資料・見積書など..."></textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal('apoOverlay')" style="flex:0 0 auto;padding:8px 18px;">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveApo()" style="flex:0 0 auto;padding:8px 22px;">📅 アポを登録する</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ══ JavaScript ══ -->
+<script>
+// ─────────────────────────────────────────
+// 顧客データ（全8件）
+// ─────────────────────────────────────────
+const customers = [
+  {
+    id:0, name:'鈴木 花子', ini:'鈴', address:'さいたま市大宮区○○1-2-3',
+    phone:'090-XXXX-1234', contract:'家庭用ガス（1口）', years:'8年（2018年〜）',
+    avgBill:'¥4,500〜5,000', equipAge:'12年', equipWarn:true,
+    rank:'G', signal:'hot', score:92, status:'hot',
+    staff:'田中',
+    lastAction:'給湯器詳細を3回閲覧', lastTime:'本日 10:23',
+    nextAction:'本日中に架電', nextUrgency:'r',
+    timeline:[
+      {type:'app',icon:'🔍',action:'給湯器詳細ページを閲覧（3回目）',time:'本日 10:23',sc:'+15'},
+      {type:'app',icon:'🔍',action:'給湯器詳細ページを閲覧（2回目）',time:'本日 09:41',sc:'+8'},
+      {type:'app',icon:'🏠',action:'ホーム画面を確認',time:'本日 09:38',sc:null},
+      {type:'app',icon:'🔍',action:'給湯器詳細ページを初閲覧',time:'昨日 20:15',sc:'+10'},
+      {type:'app',icon:'💰',action:'料金明細を確認',time:'3日前',sc:null},
+    ],
+    aiReason:'給湯器12年使用中（業界平均交換目安10年超過）かつ本日3回詳細ページを閲覧。買い替え意欲スコアが急上昇しており、今日がベストなアプローチタイミングです。',
+    proposals:[
+      {title:'給湯器交換プランを今すぐ提案',sub:'エコジョーズ最新モデル・低金利ローン対応',
+       msg:'鈴木様\n\nいつもご利用ありがとうございます🙏\n\n現在お使いの給湯器について、最新エコジョーズへの交換プランのご案内です。\n\n✅ 月々の光熱費を最大15%削減\n✅ 低金利・最長10年ローン対応\n✅ 工事費込みの安心パック\n\n▼ 詳しくはこちら（タップ）'},
+      {title:'無料点検サービスのご案内',sub:'訪問のきっかけ作りに最適',
+       msg:'鈴木様\n\n設置から10年以上の給湯器は定期点検を推奨しています。\n\n🔧 無料点検キャンペーン実施中！\n期間：5月末まで\n\nお気軽にご連絡ください😊'},
+      {title:'省エネ割引キャンペーンのご案内',sub:'月額節約シミュレーション付き',
+       msg:'鈴木様\n\nエコジョーズへの切替で毎月の節約額をシミュレーションしました💡\n\n現在：約¥5,000/月\n→ 切替後：約¥4,200/月\n\n年間 約¥9,600 お得！\n\n▼ 詳しい見積りはこちら'},
+    ],
+    actions:[{color:'#1a9e5c',text:'LINEミニアプリ連携完了を確認',date:'2026/05/10'}],
+  },
+  {
+    id:1, name:'山田 健太', ini:'山', address:'川口市青木1-5-8',
+    phone:'090-XXXX-5678', contract:'家庭用ガス（床暖付）', years:'3年（2023年〜）',
+    avgBill:'¥6,200〜7,500', equipAge:'3年', equipWarn:false,
+    rank:'P', signal:'hot', score:87, status:'hot',
+    staff:'田中',
+    lastAction:'アンケート完了・床暖選択', lastTime:'昨日 17:41',
+    nextAction:'本日中に架電', nextUrgency:'r',
+    timeline:[
+      {type:'app',icon:'📝',action:'アンケート回答完了（床暖房・太陽光に興味）',time:'昨日 17:41',sc:'+22'},
+      {type:'app',icon:'⚡',action:'エネルギー可視化画面を閲覧',time:'昨日 17:30',sc:'+8'},
+      {type:'app',icon:'🏠',action:'ホーム確認',time:'昨日 17:28',sc:null},
+      {type:'app',icon:'💰',action:'料金明細を閲覧',time:'3日前',sc:null},
+    ],
+    aiReason:'アンケートで「床暖房」「太陽光」に強い関心を示しています。プラチナ会員でありLTVが高く、エネルギーソリューション提案の絶好のタイミングです。',
+    proposals:[
+      {title:'床暖房リノベ＋エコジョーズセット提案',sub:'省エネ効果が最大化するコンボプラン',
+       msg:'山田様\n\nアンケートへのご回答ありがとうございました！\n\n床暖房×エコジョーズのセットプランのご案内です🔆\n\n✅ 床暖房リフォーム費用 最大30%OFF\n✅ 同時工事でコスト大幅削減\n✅ 月々の暖房費を節約\n\n▼ 詳しくはこちら'},
+      {title:'太陽光発電との連携プラン案内',sub:'スマートエネルギー提案',
+       msg:'山田様\n\n太陽光×ガスのハイブリッドシステムで光熱費ゼロを目指しませんか？🌞\n\n▼ 詳しくはこちら'},
+      {title:'プラチナ会員限定特典の案内',sub:'優待価格・優先工事枠あり',
+       msg:'山田様\n\nプラチナ会員様限定の特別オファーをお届けします🌟\n\n▼ 詳しくはこちら'},
+    ],
+    actions:[{color:'#1a56a0',text:'アンケート回答内容を確認・記録',date:'2026/05/13'}],
+  },
+  {
+    id:2, name:'佐藤 美咲', ini:'佐', address:'浦和区常盤3-12-5',
+    phone:'090-XXXX-9012', contract:'家庭用ガス（1口）', years:'5年（2021年〜）',
+    avgBill:'¥3,800〜4,200', equipAge:'5年', equipWarn:false,
+    rank:'S', signal:'hot', score:81, status:'hot',
+    staff:'田中',
+    lastAction:'ショップ閲覧→カート追加', lastTime:'本日 08:55',
+    nextAction:'LINE配信 推奨', nextUrgency:'y',
+    timeline:[
+      {type:'app',icon:'🛒',action:'ショップでガスコンロをカートに追加',time:'本日 08:55',sc:'+18'},
+      {type:'app',icon:'🛍️',action:'ニチガスショップを閲覧（コンロカテゴリ）',time:'本日 08:48',sc:'+10'},
+      {type:'app',icon:'🎁',action:'ボーナスくじを実施',time:'昨日 21:30',sc:'+3'},
+      {type:'app',icon:'🏠',action:'ホーム確認',time:'2日前',sc:null},
+    ],
+    aiReason:'ニチガスショップでガスコンロをカートに追加した状態で離脱しています。購入意向は高く、今がアプローチの最適タイミングです。',
+    proposals:[
+      {title:'カート放置フォロー配信',sub:'カート内商品を含めたパーソナライズメッセージ',
+       msg:'佐藤様\n\nカートにお入れのガスコンロがまだ残っています🛒\n\n今ならNポイント2倍キャンペーン中！\nこの機会にぜひご検討ください。\n\n▼ カートを確認する'},
+      {title:'ガスコンロ割引クーポンを配信',sub:'期間限定クーポンで購入を後押し',
+       msg:'佐藤様\n\n期間限定クーポンをお届けします🎁\n\nガスコンロ10%OFF（5/20まで）\n\n▼ クーポンを使う'},
+      {title:'調理体験イベントへ招待',sub:'ガスコンロの魅力を体験させる',
+       msg:'佐藤様\n\nガス火料理体験イベントにご招待します🍳\n\n▼ 詳しくはこちら'},
+    ],
+    actions:[],
+  },
+  {
+    id:3, name:'中村 拓也', ini:'中', address:'大宮区桜木町2-8-15',
+    phone:'090-XXXX-3456', contract:'家庭用ガス（1口）', years:'2年（2024年〜）',
+    avgBill:'¥4,100〜4,600', equipAge:'2年', equipWarn:false,
+    rank:'G', signal:'warm', score:68, status:'warm',
+    staff:'田中',
+    lastAction:'料金明細を2回確認', lastTime:'3日前 14:20',
+    nextAction:'今週中に架電', nextUrgency:'y',
+    timeline:[
+      {type:'app',icon:'💰',action:'料金明細を確認（2回目）',time:'3日前 14:20',sc:'+5'},
+      {type:'app',icon:'💰',action:'料金明細を確認（1回目）',time:'3日前 14:12',sc:'+5'},
+      {type:'app',icon:'🏠',action:'ホーム確認',time:'5日前',sc:null},
+    ],
+    aiReason:'料金明細を短時間に2回確認しています。料金への関心が高まっており、節約・プラン変更の提案が刺さりやすいタイミングです。',
+    proposals:[
+      {title:'料金節約プランの提案',sub:'ライフスタイルに合わせた最適プランを提示',
+       msg:'中村様\n\nガス料金をさらにお得にする方法をご案内します💡\n\n現在より毎月最大¥800節約できるプランがあります！\n\n▼ 詳しくはこちら'},
+      {title:'Nポイント活用のご案内',sub:'ポイントで料金を実質削減',
+       msg:'中村様\n\n貯まったNポイントをガス料金に充当できます🎯\n\n▼ 確認する'},
+      {title:'省エネ機器への買替え提案',sub:'初期費用を分割でお得に',
+       msg:'中村様\n\n省エネ機器への切替で光熱費削減が可能です。\n\n▼ 詳しくはこちら'},
+    ],
+    actions:[],
+  },
+  {
+    id:4, name:'伊藤 由美', ini:'伊', address:'さいたま市南区別所5-3-9',
+    phone:'090-XXXX-7890', contract:'家庭用ガス（1口）', years:'11年（2015年〜）',
+    avgBill:'¥3,200〜3,800', equipAge:'11年', equipWarn:true,
+    rank:'B', signal:'warm', score:61, status:'warm',
+    staff:'佐藤',
+    lastAction:'紹介CPページ閲覧', lastTime:'4日前 11:05',
+    nextAction:'紹介CP案内を送付', nextUrgency:'y',
+    timeline:[
+      {type:'app',icon:'🤝',action:'紹介キャンペーンページを閲覧',time:'4日前 11:05',sc:'+12'},
+      {type:'app',icon:'🏠',action:'ホーム確認',time:'5日前',sc:null},
+      {type:'app',icon:'💰',action:'料金明細を確認',time:'1週間前',sc:null},
+    ],
+    aiReason:'紹介キャンペーンページを閲覧しており、知人・家族への紹介意向がある可能性が高いです。紹介特典を強調したLINE配信が効果的です。',
+    proposals:[
+      {title:'紹介キャンペーンの詳細案内',sub:'2倍ポイント特典を強調',
+       msg:'伊藤様\n\nご家族・お知り合いへのご紹介でNポイント2倍プレゼント！🎁\n\n紹介1件につき最大3,000ポイント\n\n▼ 今すぐ紹介する'},
+      {title:'給湯器点検の案内',sub:'11年使用で点検時期が近い',
+       msg:'伊藤様\n\n給湯器の定期点検のご案内です🔧\n\n▼ 詳しくはこちら'},
+      {title:'ランクアップ特典の案内',sub:'ブロンズ→シルバーへの道筋',
+       msg:'伊藤様\n\nシルバーランクまであと少し！\nランクアップ特典をご確認ください🌟\n\n▼ 詳しくはこちら'},
+    ],
+    actions:[],
+  },
+  {
+    id:5, name:'小林 勇', ini:'小', address:'越谷市大沢4-7-2',
+    phone:'090-XXXX-2345', contract:'家庭用ガス（給湯器付）', years:'6年（2020年〜）',
+    avgBill:'¥5,100〜5,800', equipAge:'6年', equipWarn:false,
+    rank:'S', signal:'warm', score:55, status:'warm',
+    staff:'佐藤',
+    lastAction:'エネルギー画面を初閲覧', lastTime:'5日前 09:33',
+    nextAction:'来週フォロー', nextUrgency:'g',
+    timeline:[
+      {type:'app',icon:'⚡',action:'エネルギー可視化画面を初めて閲覧',time:'5日前 09:33',sc:'+15'},
+      {type:'app',icon:'🏠',action:'ホーム確認',time:'5日前 09:30',sc:null},
+      {type:'app',icon:'🎁',action:'ボーナスくじを実施',time:'1週間前',sc:'+3'},
+    ],
+    aiReason:'エネルギー可視化画面を初めて閲覧しており、省エネ・電力への関心が芽生えたタイミングです。スマートエネルギー提案に向けたナーチャリングが有効です。',
+    proposals:[
+      {title:'スマートエネルギー特集を配信',sub:'エネルギーへの関心を深める',
+       msg:'小林様\n\nエネルギー使用量の見える化を始めましょう🔋\n\n▼ スマートエネルギー特集を見る'},
+      {title:'太陽光×ガスのハイブリッド提案',sub:'長期的な省エネ投資として',
+       msg:'小林様\n\n太陽光発電とガスを組み合わせた省エネプランのご提案です☀️\n\n▼ 詳しくはこちら'},
+      {title:'アンケートへの参加促進',sub:'スコアアップ＆ニーズ把握',
+       msg:'小林様\n\nアンケートにご回答いただくとNポイント200ポイントプレゼント！\n\n▼ アンケートに回答する'},
+    ],
+    actions:[],
+  },
+  {
+    id:6, name:'加藤 恵', ini:'加', address:'草加市高砂1-15-6',
+    phone:'090-XXXX-6789', contract:'家庭用ガス（1口）', years:'1年（2025年〜）',
+    avgBill:'¥2,800〜3,200', equipAge:'1年', equipWarn:false,
+    rank:'B', signal:'cold', score:30, status:'cold',
+    staff:'田中',
+    lastAction:'ホーム確認のみ', lastTime:'8日前 20:10',
+    nextAction:'ナーチャリングLP', nextUrgency:'gr',
+    timeline:[
+      {type:'app',icon:'🏠',action:'ホーム画面を確認のみ',time:'8日前 20:10',sc:null},
+      {type:'app',icon:'🔗',action:'LINEミニアプリ初回連携',time:'10日前',sc:'+20'},
+    ],
+    aiReason:'アプリ連携後の行動が少なく、エンゲージメントが低い状態です。まずはコンテンツとの接触を増やすナーチャリングが必要です。',
+    proposals:[
+      {title:'ウェルカムコンテンツの配信',sub:'アプリ活用方法をわかりやすく案内',
+       msg:'加藤様\n\nmyニチガスをご利用いただきありがとうございます！\n\nアプリでできること3選🎯\n\n①料金明細の確認\n②Nポイントを貯める\n③おトクなキャンペーン情報\n\n▼ まずはここから！'},
+      {title:'ボーナスくじへの誘導',sub:'エンゲージメント回復の入口として',
+       msg:'加藤様\n\n毎日引けるボーナスくじでNポイントをGETしよう！🎰\n\n▼ くじを引く'},
+      {title:'ポイント残高のお知らせ',sub:'保有ポイントを確認させて関心を引く',
+       msg:'加藤様\n\n現在のNポイント残高をお知らせします💰\n\n▼ ポイントを確認する'},
+    ],
+    actions:[],
+  },
+  {
+    id:7, name:'松本 浩二', ini:'松', address:'春日部市中央2-3-11',
+    phone:'090-XXXX-0123', contract:'家庭用ガス（1口）', years:'4年（2022年〜）',
+    avgBill:'¥3,500〜4,000', equipAge:'4年', equipWarn:false,
+    rank:'B', signal:'cold', score:22, status:'cold',
+    staff:'佐藤',
+    lastAction:'ログインのみ（3分）', lastTime:'12日前 07:50',
+    nextAction:'再エンゲージ配信', nextUrgency:'gr',
+    timeline:[
+      {type:'app',icon:'🔐',action:'ログイン（3分で離脱）',time:'12日前 07:50',sc:null},
+      {type:'app',icon:'🔗',action:'LINEミニアプリ連携',time:'14日前',sc:'+20'},
+    ],
+    aiReason:'連携後ほとんど操作なし。再エンゲージメント施策でまずアプリを使ってもらうことが優先事項です。',
+    proposals:[
+      {title:'再エンゲージキャンペーン配信',sub:'特典付きで再来訪を促す',
+       msg:'松本様\n\nしばらくご無沙汰しております！\n\n今だけ！ログインボーナス500ポイントプレゼント中🎁\n\n▼ 今すぐ確認する'},
+      {title:'アプリ操作の簡単ガイドを送付',sub:'敷居を下げる',
+       msg:'松本様\n\nmyニチガスの使い方を30秒でご紹介します！\n\n▼ 使い方ガイドを見る'},
+      {title:'料金明細の通知設定を促す',sub:'ハビット形成の第一歩',
+       msg:'松本様\n\n毎月の料金をアプリで簡単に確認できます📱\n\n▼ 通知設定をする'},
+    ],
+    actions:[],
+  },
+];
+
+// ─────────────────────────────────────────
+// State
+// ─────────────────────────────────────────
+let selectedId = 0;
+let currentFilter = 'all';
+let currentSearch = '';
+let kdenResult = '';
+let apoType = '🏠 訪問';
+
+// ─────────────────────────────────────────
+// Init
+// ─────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  setDefaultApoDate();
+  renderTable();
+  renderDetail(customers[0]);
+  animateKPI();
+  updateHotBadge();
+  setKdenTime();
+});
+
+// ─────────────────────────────────────────
+// Navigation
+// ─────────────────────────────────────────
+const pageTitles = {
+  dashboard:'ダッシュボード — 要フォロー顧客 AIシグナル一覧',
+  customers:'顧客リスト（全担当：142件）',
+  actions:'アクション管理',
+  schedule:'訪問スケジュール',
+  line:'LINE配信設定',
+  ai:'AI分析レポート',
+  kpi:'KPIレポート',
+  settings:'システム設定',
+};
+function setNav(el) {
+  document.querySelectorAll('.nb').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  const page = el.dataset.page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.getElementById('pageTitle').textContent = pageTitles[page] || page;
+}
+
+// ─────────────────────────────────────────
+// Render Table
+// ─────────────────────────────────────────
+const signalLabel = {hot:'🔥 HOT', warm:'🌡️ WARM', cold:'❄️ COLD', apo:'📅 アポ済', done:'✅ 完了'};
+const signalClass = {hot:'sig-hot', warm:'sig-warm', cold:'sig-cold', apo:'sig-apo', done:'sig-done'};
+const rankClass   = {B:'rb-b', S:'rb-s', G:'rb-g', P:'rb-p'};
+const fillClass   = {hot:'hot', warm:'warm', cold:'cold', apo:'apo', done:'done'};
+const dotClass    = {r:'adot-r', y:'adot-y', g:'adot-g', gr:'adot-gr'};
+
+function renderTable() {
+  const body = document.getElementById('customerBody');
+  const q = currentSearch.toLowerCase();
+  const visible = customers.filter(c => {
+    const fMatch = currentFilter === 'all' || c.signal === currentFilter;
+    const sMatch = !q || c.name.includes(q) || c.address.toLowerCase().includes(q);
+    return fMatch && sMatch;
+  });
+
+  if (visible.length === 0) {
+    body.innerHTML = '<tr class="crow"><td colspan="7" class="empty-row" style="text-align:center;padding:24px;color:var(--muted);">該当する顧客が見つかりません</td></tr>';
+    document.getElementById('listCount').textContent = '0件 / 全142件';
+    return;
+  }
+
+  body.innerHTML = visible.map(c => {
+    const isHot = c.signal === 'hot';
+    const isSel = c.id === selectedId;
+    return `
+    <tr class="crow ${isHot ? 'hot-row' : ''} ${isSel ? 'sel' : ''}" onclick="selectCustomer(${c.id})">
+      <td>
+        <div style="font-weight:700;font-size:12px;">${c.name}</div>
+        <div style="font-size:9px;color:var(--muted);margin-top:1px;">${c.address}</div>
+      </td>
+      <td><div class="rb ${rankClass[c.rank]}">${c.rank}</div></td>
+      <td><span class="sig ${signalClass[c.status]}">${signalLabel[c.status]}</span></td>
+      <td>
+        <div class="sb-wrap">
+          <div class="sb-track">
+            <div class="sb-fill ${fillClass[c.signal]}" id="sbfill-${c.id}" style="width:0%;"></div>
+          </div>
+          <span class="sb-num">${c.score}</span>
+        </div>
+      </td>
+      <td>
+        <div style="font-size:10px;">${c.lastAction}</div>
+        <div style="font-size:9px;color:var(--muted);margin-top:1px;">${c.lastTime}</div>
+      </td>
+      <td>
+        <div class="next-action">
+          <div class="adot ${dotClass[c.nextUrgency]}"></div>
+          <span>${c.nextAction}</span>
+        </div>
+      </td>
+      <td style="font-size:10px;color:var(--sub);">${c.staff}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('listCount').textContent = `${visible.length}件表示中 / 全142件`;
+
+  // Animate score bars after render
+  requestAnimationFrame(() => {
+    visible.forEach(c => {
+      const el = document.getElementById('sbfill-' + c.id);
+      if (el) setTimeout(() => { el.style.width = c.score + '%'; }, 80);
+    });
+  });
+}
+
+// ─────────────────────────────────────────
+// Select Customer
+// ─────────────────────────────────────────
+function selectCustomer(id) {
+  selectedId = id;
+  // Highlight row
+  document.querySelectorAll('.ct .crow').forEach(r => r.classList.remove('sel'));
+  const rows = document.querySelectorAll('.ct .crow');
+  rows.forEach(r => {
+    if (r.onclick && r.onclick.toString().includes(`(${id})`)) r.classList.add('sel');
+  });
+  renderTable(); // re-render to apply sel class properly
+  const c = customers.find(x => x.id === id);
+  if (c) renderDetail(c);
+}
+
+// ─────────────────────────────────────────
+// Render Detail Panel
+// ─────────────────────────────────────────
+function renderDetail(c) {
+  const gradMap = {hot:'#c0392b,#e8410a', warm:'#b7770d,#c8860a', cold:'#1a56a0,#2d72c8', apo:'#166534,#1a9e5c', done:'#374151,#6b7280'};
+  const grad = gradMap[c.status] || gradMap[c.signal];
+
+  const tlHtml = c.timeline.map((t,i) => `
+    <div class="tl-item">
+      <div class="tl-dot app">${t.icon}</div>
+      <div class="tl-con">
+        <div class="tl-action">${t.action}</div>
+        <div class="tl-time">${t.time}</div>
+        ${t.sc ? `<div class="tl-sc">📈 スコア ${t.sc}</div>` : ''}
+      </div>
+    </div>`).join('');
+
+  const propHtml = c.proposals.map((p,i) => `
+    <div class="ap-item" onclick="openLineModal(${c.id},${i})">
+      <div class="ap-rank">${i+1}</div>
+      <div class="ap-text">
+        <div class="ap-title">${p.title}</div>
+        <div class="ap-sub">${p.sub}</div>
+      </div>
+      <div class="ap-arr">💬</div>
+    </div>`).join('');
+
+  const ahHtml = c.actions.length > 0
+    ? c.actions.map(a => `
+        <div class="ah-item">
+          <div class="ah-dot" style="background:${a.color};"></div>
+          <div><div class="ah-text">${a.text}</div><div class="ah-date">${a.date}</div></div>
+        </div>`).join('')
+    : '<div class="ah-empty">対応履歴なし</div>';
+
+  document.getElementById('detailPanel').innerHTML = `
+    <!-- Customer Info -->
+    <div class="dc">
+      <div class="dp-hdr" style="background:linear-gradient(135deg,${grad});">
+        <div class="dp-av">${c.ini}</div>
+        <div>
+          <div class="dp-name">${c.name}</div>
+          <div class="dp-meta">${rankLabel(c.rank)}会員｜スコア ${c.score}｜${signalLabel[c.status]}</div>
+        </div>
+      </div>
+      <div class="dp-body">
+        <div class="dr"><div class="dl">住所</div><div class="dv">${c.address}</div></div>
+        <div class="dr"><div class="dl">電話番号</div><div class="dv">${c.phone}</div></div>
+        <div class="dr"><div class="dl">契約種別</div><div class="dv">${c.contract}</div></div>
+        <div class="dr"><div class="dl">ご利用歴</div><div class="dv">${c.years}</div></div>
+        <div class="dr"><div class="dl">平均月額</div><div class="dv">${c.avgBill}</div></div>
+        <div class="dr"><div class="dl">給湯器年数</div><div class="dv ${c.equipWarn ? 'warn' : ''}">${c.equipAge}${c.equipWarn ? '（要交換水準 ⚠️）' : '（正常範囲）'}</div></div>
+      </div>
+      <div class="tl-ttl">📱 直近のLINEアプリ行動</div>
+      <div class="tl">${tlHtml}</div>
+    </div>
+
+    <!-- AI Proposal -->
+    <div class="apc">
+      <div class="ap-hdr">
+        <div class="ap-hdr-icon">🤖</div>
+        <div>
+          <div class="ap-hdr-title">AIからの営業提案</div>
+          <div class="ap-hdr-sub">行動データをもとに生成</div>
+        </div>
+      </div>
+      <div class="ap-body">
+        <div class="ap-reason">
+          <div class="ap-reason-lbl">AI判断根拠</div>
+          <div class="ap-reason-text">${c.aiReason}</div>
+        </div>
+        <div class="ap-items">${propHtml}</div>
+        <div class="ap-btns">
+          <button class="btn btn-outline" onclick="openKdenModal(${c.id})">📞 架電ログ</button>
+          <button class="btn btn-purple" onclick="openLineModal(${c.id},0)">💬 LINE配信</button>
+          <button class="btn btn-primary" onclick="openApoModal(${c.id})">📅 アポ登録</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action History -->
+    <div class="dc">
+      <div class="ah-hdr">
+        <div class="ah-ttl">対応履歴</div>
+        <span style="font-size:9px;color:var(--muted);">${c.actions.length}件</span>
+      </div>
+      <div class="ah-list" id="ahList-${c.id}">${ahHtml}</div>
+      <button class="add-btn" onclick="openKdenModal(${c.id})">＋ アクションを追加</button>
+    </div>`;
+}
+
+function rankLabel(r) {
+  return {B:'ブロンズ',S:'シルバー',G:'ゴールド',P:'プラチナ'}[r] || r;
+}
+
+// ─────────────────────────────────────────
+// Filter & Search
+// ─────────────────────────────────────────
+function filterTab(el, filter) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  currentFilter = filter;
+  renderTable();
+}
+
+function filterSearch(val) {
+  currentSearch = val;
+  renderTable();
+}
+
+// ─────────────────────────────────────────
+// KPI Count-up Animation
+// ─────────────────────────────────────────
+function animateKPI() {
+  document.querySelectorAll('.kpi-val[data-target]').forEach(el => {
+    const target = parseInt(el.dataset.target);
+    const dur = 1200;
+    const step = 16;
+    const steps = Math.ceil(dur / step);
+    let cur = 0;
+    const inc = target / steps;
+    const timer = setInterval(() => {
+      cur = Math.min(cur + inc, target);
+      el.textContent = Math.round(cur);
+      if (cur >= target) clearInterval(timer);
+    }, step);
+  });
+}
+
+// ─────────────────────────────────────────
+// HOT Badge
+// ─────────────────────────────────────────
+function updateHotBadge() {
+  const hotCount = customers.filter(c => c.status === 'hot').length;
+  const badge = document.getElementById('hotBadge');
+  if (badge) badge.textContent = hotCount;
+}
+
+// ─────────────────────────────────────────
+// Modal: 架電ログ
+// ─────────────────────────────────────────
+function openKdenModal(id) {
+  selectedId = id;
+  kdenResult = '';
+  document.querySelectorAll('.result-opt').forEach(o => o.classList.remove('sel'));
+  document.getElementById('kdenMemo').value = '';
+  setKdenTime();
+  openModal('kdenOverlay');
+}
+
+function setKdenTime() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  const el = document.getElementById('kdenTime');
+  if (el) el.textContent = `${now.getMonth()+1}/${now.getDate()} ${hh}:${mm}`;
+}
+
+function selectResult(el, result) {
+  document.querySelectorAll('.result-opt').forEach(o => o.classList.remove('sel'));
+  el.classList.add('sel');
+  kdenResult = result;
+}
+
+function saveKden() {
+  if (!kdenResult) { showToast('通話結果を選択してください', 'warn'); return; }
+  const memo = document.getElementById('kdenMemo').value;
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const c = customers.find(x => x.id === selectedId);
+  if (!c) return;
+
+  const resultMap = {apo:'📅 アポ取得', absent:'📵 不在', callback:'🔄 折り返し依頼', deny:'🚫 お断り'};
+  const colorMap  = {apo:'#1a9e5c', absent:'#c8860a', callback:'#1a56a0', deny:'#e8410a'};
+
+  // Add to action history
+  const actionText = `架電 — ${resultMap[kdenResult]}${memo ? '：' + memo : ''}`;
+  c.actions.unshift({color: colorMap[kdenResult], text: actionText, date: dateStr});
+
+  // Update status
+  if (kdenResult === 'apo') {
+    c.status = 'apo';
+    c.nextAction = 'アポ済み';
+    c.nextUrgency = 'g';
+    showToast(`✅ ${c.name} — アポ取得！ステータスを更新しました`, 'success');
+  } else if (kdenResult === 'deny') {
+    c.status = 'done';
+    c.nextAction = '完了';
+    c.nextUrgency = 'gr';
+    showToast(`${c.name} — 対応完了として記録しました`);
+  } else {
+    showToast(`${c.name} — 架電ログを保存しました`, 'success');
+  }
+
+  closeModal('kdenOverlay');
+  renderTable();
+  renderDetail(c);
+  updateHotBadge();
+}
+
+// ─────────────────────────────────────────
+// Modal: LINE配信プレビュー
+// ─────────────────────────────────────────
+function openLineModal(custId, propIdx) {
+  const c = customers.find(x => x.id === custId);
+  if (!c) return;
+  selectedId = custId;
+  const msg = c.proposals[propIdx]?.msg || '';
+  document.getElementById('lineEdit').value = msg;
+  syncLineBubble();
+  openModal('lineOverlay');
+}
+
+function syncLineBubble() {
+  const val = document.getElementById('lineEdit').value;
+  document.getElementById('lineBubble').textContent = val;
+  document.getElementById('lineCharCount').textContent = val.length;
+}
+
+function sendLine() {
+  const c = customers.find(x => x.id === selectedId);
+  if (!c) return;
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')}`;
+  c.actions.unshift({color:'#00b900', text:'LINE配信を送信しました', date: dateStr + ' ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0')});
+  closeModal('lineOverlay');
+  renderDetail(c);
+  showToast(`💬 ${c.name} へLINEを配信しました`, 'success');
+}
+
+// ─────────────────────────────────────────
+// Modal: アポ登録
+// ─────────────────────────────────────────
+function openApoModal(id) {
+  selectedId = id;
+  apoType = '🏠 訪問';
+  document.querySelectorAll('.type-opt').forEach((o,i) => { o.classList.toggle('sel', i===0); });
+  document.getElementById('apoMemo').value = '';
+  openModal('apoOverlay');
+}
+
+function selectApoType(el) {
+  document.querySelectorAll('.type-opt').forEach(o => o.classList.remove('sel'));
+  el.classList.add('sel');
+  apoType = el.textContent;
+}
+
+function saveApo() {
+  const date = document.getElementById('apoDate').value;
+  const time = document.getElementById('apoTime').value;
+  const memo = document.getElementById('apoMemo').value;
+  if (!date) { showToast('日付を選択してください', 'warn'); return; }
+  const c = customers.find(x => x.id === selectedId);
+  if (!c) return;
+  const formatted = date.replace(/-/g,'/');
+  c.actions.unshift({
+    color:'#1a56a0',
+    text:`${apoType} アポ登録 ${formatted} ${time}${memo ? '（' + memo + '）' : ''}`,
+    date: new Date().toLocaleDateString('ja-JP').replace(/\//g,'/')
+  });
+  if (c.status === 'hot' || c.status === 'warm') {
+    c.status = 'apo';
+    c.nextAction = `${formatted} ${time} ${apoType}`;
+    c.nextUrgency = 'g';
+  }
+  closeModal('apoOverlay');
+  renderTable();
+  renderDetail(c);
+  updateHotBadge();
+  showToast(`📅 ${c.name} — アポを登録しました！`, 'success');
+}
+
+function setDefaultApoDate() {
+  const el = document.getElementById('apoDate');
+  if (!el) return;
+  const d = new Date();
+  d.setDate(d.getDate() + 3);
+  el.value = d.toISOString().split('T')[0];
+}
+
+// ─────────────────────────────────────────
+// Modal Utils
+// ─────────────────────────────────────────
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow = '';
+}
+// Close on overlay click
+document.querySelectorAll('.overlay').forEach(ov => {
+  ov.addEventListener('click', e => { if (e.target === ov) closeModal(ov.id); });
+});
+
+// ─────────────────────────────────────────
+// Toast
+// ─────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type ? ' ' + type : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.classList.remove('show'); }, 3200);
+}
+</script>
+</body>
+</html>
